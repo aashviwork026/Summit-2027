@@ -140,7 +140,37 @@ function Empty({title,action,onClick}:{title:string;action:string;onClick:()=>vo
 function Metric({label,value,detail,icon,tone}:{label:string;value:string;detail:string;icon:React.ReactNode;tone:string}){return <div className="panel metric-card"><div className={`metric-icon ${tone}`}>{icon}</div><div><span>{label}</span><b>{value}</b><small>{detail}</small></div></div>}
 function ActivityChart({habits}:{habits:Habit[]}){const vals=[35,55,48,72,64,85,habits.filter(h=>h.status==='done').length/Math.max(habits.length,1)*100];return <div className="bar-chart">{vals.map((v,i)=><div className="bar-col" key={i}><div className="bar-value" style={{height:`${Math.max(v,8)}%`}}/><small>{['M','T','W','T','F','S','S'][i]}</small></div>)}</div>}
 function WeekCalendar({date,mode,tasks,holidays,selected,onSelect,onDropTask,dragged,setDragged}:{date:string;mode:string;tasks:Task[];holidays:string[];selected:string;onSelect:(d:string)=>void;onDropTask:(id:string,d:string)=>void;dragged:string|null;setDragged:(id:string|null)=>void}){const base=new Date(`${date}T12:00:00`);const start=new Date(base);if(mode==='Week')start.setDate(base.getDate()-((base.getDay()+6)%7));const dates=Array.from({length:mode==='Day'?1:7},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return iso(d);});return <div className="week-calendar">{dates.map(d=><div className={`calendar-day ${selected===d?'selected':''}`} key={d} onClick={()=>onSelect(d)} onDragOver={e=>e.preventDefault()} onDrop={()=>dragged&&onDropTask(dragged,d)}><div className="calendar-day-head"><small>{new Date(`${d}T12:00:00`).toLocaleDateString(undefined,{weekday:'short'})}</small><b>{new Date(`${d}T12:00:00`).getDate()}</b></div>{holidays.some(h=>h.endsWith(`|${d}`))&&<span className="calendar-holiday">✦ Holiday</span>}{tasks.filter(t=>t.date===d).map(t=><div draggable onDragStart={e=>{e.stopPropagation();setDragged(t.id);}} onDragEnd={()=>setDragged(null)} className={`calendar-task ${t.done?'done':''}`} key={t.id} onClick={e=>{e.stopPropagation();onSelect(d);}}>{t.title}</div>)}<span className="drop-placeholder">+ drop step</span></div>)}</div>}
-function MonthCalendar({date,tasks,holidays,selected,onSelect,onDropTask,dragged,setDragged}:any){const first=new Date(`${date.slice(0,7)}-01T12:00:00`);const offset=(first.getDay()+6)%7;const count=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();const cells=Array.from({length:Math.ceil((offset+count)/7)*7},(_,i)=>i-offset+1);return <div className="month-calendar"><div className="month-days">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=><b key={d}>{d}</b>)}</div><div className="month-grid">{cells.map((n,i)=>{if(n<1||n>count)return <div key={i} className="month-cell blank"/>;const d=`${date.slice(0,7)}-${String(n).padStart(2,'0')}`;return <div key={i} className={`month-cell ${selected===d?'selected':''}`} onClick={()=>onSelect(d)} onDragOver={e=>e.preventDefault()} onDrop={()=>dragged&&onDropTask(dragged,d)}><b>{n}</b>{holidays.some(h=>h.endsWith(`|${d}`))&&<i>✦</i>}{tasks.filter(t=>t.date===d).slice(0,2).map(t=><span key={t.id} className={t.done?'done':''}>{t.title}</span>)}</div>})}</div></div>}
+
+function MonthCalendar({date,tasks,holidays,selected,onSelect,onDropTask,dragged,setDragged}:any){
+  const first=new Date(`${date.slice(0,7)}-01T12:00:00`);
+  const offset=(first.getDay()+6)%7;
+  const count=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  const cells=Array.from({length:Math.ceil((offset+count)/7)*7},(_,i)=>i-offset+1);
+
+  return <div className="month-calendar">
+    <div className="month-days">
+      {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=><b key={d}>{d}</b>)}
+    </div>
+    <div className="month-grid">
+      {cells.map((n,i)=>{
+        if(n<1||n>count)return <div key={i} className="month-cell blank"/>;
+        const d=`${date.slice(0,7)}-${String(n).padStart(2,'0')}`;
+
+        return <div key={i}
+          className={`month-cell ${selected===d?'selected':''}`}
+          onClick={()=>onSelect(d)}
+          onDragOver={e=>e.preventDefault()}
+          onDrop={()=>dragged&&onDropTask(dragged,d)}>
+          <b>{n}</b>
+          {holidays.some((h:string)=>h.endsWith(`|${d}`))&&<i>✦</i>}
+          {tasks.filter((t:{date:string})=>t.date===d).slice(0,2).map((t:{id:string;done:boolean;title:string})=>
+            <span key={t.id} className={t.done?'done':''}>{t.title}</span>
+          )}
+        </div>
+      })}
+    </div>
+  </div>
+}
 function Modal({title,children,onClose}:{title:string;children:React.ReactNode;onClose:()=>void}){return <div className="modal-backdrop" role="presentation" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><div className="modal-card" role="dialog" aria-modal="true" aria-label={title}><div className="modal-head"><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="Close"><X/></button></div>{children}</div></div>}
 function AddReward({onAdd}:{onAdd:(r:string)=>void}){const [value,setValue]=useState('');return <div className="add-reward"><input className="small-field" placeholder="Add a reward…" value={value} onChange={e=>setValue(e.target.value)}/><button className="btn secondary small" onClick={()=>{if(value.trim()){onAdd(value.trim());setValue('');}}}><Plus size={14}/> Add</button></div>}
 function MilestoneForm({goal,onSave}:{goal:Goal;onSave:(m:Milestone)=>void}){const [title,setTitle]=useState('');const [tasks,setTasks]=useState('');return <div className="form-stack"><p className="muted">A camp is a meaningful checkpoint on the way to “{goal.title}”.</p><label>Camp name<input className="field" value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Build a weekly rhythm"/></label><label>Suggested small steps<textarea className="field" rows={4} value={tasks} onChange={e=>setTasks(e.target.value)} placeholder="One step per line"/></label><button className="btn primary full" onClick={()=>title.trim()&&onSave({id:uid(),title:title.trim(),complete:false,tasks:tasks.split('\n').map(x=>x.trim()).filter(Boolean)})}>Add camp</button></div>}
